@@ -1,3 +1,3 @@
 <div>
-  <button wire:click="toggle" type="button">{{ $isFavourite ? 'Saved' : 'Save to Favorites' }}</button>
+  <button class="btn {{ $isFavourite ? '' : 'btn-outline' }}" wire:click="toggle" type="button">{{ $isFavourite ? 'Saved to Favorites' : 'Save to Favorites' }}</button>
 </div>

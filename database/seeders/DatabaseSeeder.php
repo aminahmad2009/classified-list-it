@@ -12,6 +12,8 @@ class DatabaseSeeder extends Seeder
             CategorySeeder::class,
             UserSeeder::class,
             ListingSeeder::class,
+            ReviewSeeder::class,
+            ChatSeeder::class,
         ]);
     }
 }

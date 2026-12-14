@@ -16,6 +16,17 @@ class ListingSeeder extends Seeder
             return;
         }
         $cat = fn (string $slug) => Category::where('slug', $slug)->firstOrFail();
+        $coords = [
+            'Lincoln Park' => [41.9259, -87.6465],
+            'Wicker Park' => [41.9088, -87.6796],
+            'Loop' => [41.8781, -87.6298],
+            'Evanston' => [42.0451, -87.6877],
+            'Logan Square' => [41.9230, -87.7094],
+            'Lakeview' => [41.9408, -87.6538],
+            'Gold Coast' => [41.9065, -87.6265],
+            'Lincolnwood' => [42.0048, -87.7370],
+        ];
+        $featured = ['Trek Marlin 5 Mountain Bike - Medium Frame', 'Office Desk and Chair', 'Leather Sofa Couch'];
 
         $items = [
             [
@@ -77,7 +88,7 @@ class ListingSeeder extends Seeder
             ],
             [
                 'title' => 'Diamondback Mountain Bike 26 inch', 'description' => 'Diamondback mountain bike, 26 inch, very good condition.',
-                'price_cents' => 15000, 'is_free' => false, 'price_type' => 'sale', 'condition' => 'good',
+                'price_cents' => 15000, 'is_free' => false, 'price_type' => 'sale', 'condition' => 'very_good',
                 'category' => 'bicycles-and-cycling', 'neighbourhood' => 'Evanston', 'views' => 18, 'specs' => ['Brand' => 'Diamondback'],
             ],
         ];
@@ -99,6 +110,12 @@ class ListingSeeder extends Seeder
                     'location_neighbourhood' => $item['neighbourhood'],
                     'location_city' => 'Chicago',
                     'location_state' => 'IL',
+                    'latitude' => $coords[$item['neighbourhood']][0] ?? null,
+                    'longitude' => $coords[$item['neighbourhood']][1] ?? null,
+                    'contact_method' => 'chat_and_phone',
+                    'phone' => '(312) 555-0192',
+                    'phone_visible' => true,
+                    'is_featured' => in_array($item['title'], $featured, true),
                     'views' => $item['views'],
                 ]
             );

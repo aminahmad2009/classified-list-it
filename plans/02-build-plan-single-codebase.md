@@ -188,3 +188,88 @@ Stack locked by Amin: Laravel 12 monolith. Scaffold built in this workspace, not
 - Live Reverb chat, Horizon dashboard, S3 photo storage: configured, not run live.
 - Tailwind build (npm / Vite): not run. CSS is plain CSS with tokens, no build step needed for Phase 0.
 - Mobile native app: not started. Web is responsive with a bottom tab bar on small screens, same routes.
+
+---
+
+## Phase 1 Build Log - Web MVP - 2026-12-14
+
+Built on top of Phase 0 (commit 1d9ea0db). Do NOT push to GitHub yet. Leave
+everything in the workspace for a single batched push later.
+
+### Delivered
+- Home: hero search (keyword, location Chicago IL, category), 8 category
+  tiles with live counts from the database, Trending Listings, Featured Free
+  Items, Recent Free Listings, Why ListIt, footer. Seed catalog used.
+- Browse: keyword, category, price min/max, free only, distance 5/10/15/25
+  miles, condition, seller type All/Private/Business/Verified, date posted
+  24h/7d/anytime, sort Recommended/Newest/Price Low to High/Price High to
+  Low, grid/list view, pagination, result count from the database, Clear
+  Filters, save search and run saved search from Profile.
+- Listing detail: gallery with thumbnails and cover, price or FREE, condition
+  badge, category, posted time, views count, ID, description, specs table,
+  neighbourhood location card (no exact address, no live map), seller card
+  (Verified badge, rating, member since, responds within 1 hour), Chat with
+  Seller, Show Phone Number (only if seller allows), Make an Offer, Save to
+  Favorites, Share, Report Ad.
+- Post wizard: 4 steps (Category and Title, Details and Photos, Location and
+  Price, Publish review), title max 100 with character count, up to 10 photos
+  JPG/PNG up to 10MB with cover selection and reorder/remove, phone, contact
+  method, show phone flag, Save as Draft, Review, Publish. Draft first, then
+  publish. Published listings appear in Browse, Home, My Listings. Drafts in
+  Profile Drafts.
+- Favourites and Saved Items: toggle from browse and detail, Saved Items tab,
+  saved searches list, /favourites page.
+- Profile: My Listings with Edit, Promote, Mark Sold, Publish Draft, Delete,
+  Saved Items, Reviews, Account Stats from the database, Notifications,
+  Safety and Verification, Help and Support, Terms.
+- Admin light: admin-only /admin with categories, listings (flag/approve/
+  featured), users, reports with review action, featured/trending control.
+- Responsive: desktop header, mobile bottom tab bar (Home, Search, Post,
+  Messages, Profile), same routes.
+- Static pages /about, /safety, /help, /terms and /sitemap.xml.
+- Livewire completed: SearchFilters, PostWizard, FavouriteButton, ChatBox
+  (send message and send offer; live Reverb chat itself is Phase 2).
+- New migration: contact_method, phone, phone_visible, is_featured on
+  listings; seller_type on users. New seeders: ReviewSeeder, ChatSeeder.
+- Throttles: login 20/min, post store/update 60/min, messages send 120/min,
+  offer 30/min.
+
+### Verified on this VM
+- php artisan test: 52 passed, 194 assertions, 0 failed (was 19 passed, 45
+  assertions in Phase 0). New test files: HomeTest, BrowseTest,
+  ListingDetailTest, PostFlowTest, ProfileAdminTest, LivewireTest.
+- php artisan migrate --seed on file SQLite: 9 categories, 6 users,
+  12 listings, 6 chats, 6 messages, 2 reviews.
+- php -l passes on all PHP files in app, routes, database, tests, config.
+- No em dash character in any new or changed file.
+
+### Bugs found and fixed by running the tests
+- config/broadcasting.php default was reverb with a null key, so artisan
+  failed with no .env. Default changed to null.
+- Listing::conditionLabel() was declared both static and instance. Static
+  helper renamed to labelForCondition().
+- Phase 0 ListingTest assumed posting with action=publish sets status live
+  immediately. Phase 1 flow is draft first, then publish from review.
+- SearchService distance filter never filtered: miles bound as a float, and
+  SQLite compares a number with a bound float string as text, and numbers
+  sort before text, so every distance test passed. Fixed by casting miles
+  to int.
+- PhotoService::setCover left is_cover false on every photo: the model was
+  fetched before the mass update, still held is_cover=true in memory, and
+  Eloquent skipped the UPDATE as not dirty. Fixed with query-builder updates.
+- Admin view had a duplicate @empty in the All Listings section. Fixed.
+
+### Cleanup after verification
+- vendor/ deleted, .env deleted, database/database.sqlite deleted,
+  storage/logs cleared. composer.lock kept. No vendor/, node_modules/, .env,
+  or binary files. The 11 JPGs in samples/ stay out of the GitHub text push.
+
+### Still open after Phase 1
+- Map provider not chosen, no live map, neighbourhood text card only.
+- Verified Seller rules not locked.
+- Breeze/Fortify not installed, small AuthController only.
+- Docker build/run, live Postgres, live Reverb, Horizon, S3, Vite build, live
+  HTTP smoke test: not run.
+- Image thumbnails: ProcessPhoto uses the uploaded file as its own thumbnail.
+  Add Intervention Image for real resized thumbnails.
+- Full checklist: docs/04-phase1-checklist.md.

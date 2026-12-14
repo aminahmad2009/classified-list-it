@@ -19,8 +19,12 @@ class ProcessPhoto implements ShouldQueue
 
     public function handle(): void
     {
-        // Phase 0: thumbnail generation is a placeholder.
-        // In Phase 1 this will create a resized thumb with Intervention Image
-        // and store it on the photos disk, then update thumb_url.
+        // Phase 1: no image library is installed, so the uploaded file is
+        // used as its own thumbnail. When Intervention Image is added, this
+        // job should create a resized thumb on the photos disk and update
+        // thumb_url to point at it.
+        if (! $this->photo->thumb_url) {
+            $this->photo->update(['thumb_url' => $this->photo->url]);
+        }
     }
 }

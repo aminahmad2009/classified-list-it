@@ -13,12 +13,14 @@ class BrowseController extends Controller
         $filters = $request->only(['q', 'category', 'min_price', 'max_price', 'free_only', 'condition', 'seller_type', 'date_posted', 'distance', 'sort', 'view']);
         $result = $search->search($filters);
         $categories = Category::whereNull('parent_id')->orderBy('sort_order')->get();
+        $savedSearches = $request->user() ? $request->user()->savedSearches()->latest()->get() : collect();
 
         return view('browse.index', [
             'listings' => $result['listings'],
             'total' => $result['total'],
             'categories' => $categories,
             'filters' => $filters,
+            'savedSearches' => $savedSearches,
         ]);
     }
 
@@ -28,6 +30,7 @@ class BrowseController extends Controller
         $filters['category'] = $category->slug;
         $result = $search->search($filters);
         $categories = Category::whereNull('parent_id')->orderBy('sort_order')->get();
+        $savedSearches = $request->user() ? $request->user()->savedSearches()->latest()->get() : collect();
 
         return view('browse.index', [
             'listings' => $result['listings'],
@@ -35,6 +38,7 @@ class BrowseController extends Controller
             'categories' => $categories,
             'filters' => $filters,
             'currentCategory' => $category,
+            'savedSearches' => $savedSearches,
         ]);
     }
 }

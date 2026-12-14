@@ -16,13 +16,24 @@ class Listing extends Model
     public const STATUS_EXPIRED = 'expired';
     public const STATUS_FLAGGED = 'flagged';
 
-    public const CONDITIONS = ['new', 'like_new', 'good', 'fair'];
+    public const CONDITIONS = ['new', 'like_new', 'very_good', 'good', 'fair'];
+
+    public const CONDITION_LABELS = [
+        'new' => 'New',
+        'like_new' => 'Like New',
+        'very_good' => 'Very Good',
+        'good' => 'Good',
+        'fair' => 'Fair',
+    ];
+
+    public const CONTACT_METHODS = ['chat_and_phone', 'chat_only'];
 
     protected $fillable = [
         'user_id', 'category_id', 'title', 'description',
         'price_cents', 'is_free', 'price_type', 'condition', 'status',
         'location_neighbourhood', 'location_city', 'location_state',
         'latitude', 'longitude', 'views', 'expires_at',
+        'contact_method', 'phone', 'phone_visible', 'is_featured',
     ];
 
     protected $casts = [
@@ -32,7 +43,47 @@ class Listing extends Model
         'latitude' => 'decimal:7',
         'longitude' => 'decimal:7',
         'expires_at' => 'datetime',
+        'phone_visible' => 'boolean',
+        'is_featured' => 'boolean',
     ];
+
+    public static function labelForCondition(string $condition): string
+    {
+        return self::CONDITION_LABELS[$condition] ?? ucfirst(str_replace('_', ' ', $condition));
+    }
+
+    public function conditionLabel(): string
+    {
+        return self::labelForCondition($this->condition);
+    }
+
+    // Distance in miles from a point, or null when this listing has no coordinates.
+    public function distanceFrom(float $lat, float $lng): ?float
+    {
+        if ($this->latitude === null || $this->longitude === null) {
+            return null;
+        }
+        $lat1 = deg2rad($lat);
+        $lat2 = deg2rad((float) $this->latitude);
+        $dLat = $lat2 - $lat1;
+        $dLng = deg2rad((float) $this->longitude - $lng);
+        $a = sin($dLat / 2) * sin($dLat / 2) + cos($lat1) * cos($lat2) * sin($dLng / 2) * sin($dLng / 2);
+        return round(3959 * 2 * asin(min(1, sqrt($a))), 1);
+    }
+
+    public function displayPhone(): ?string
+    {
+        if (! $this->phone_visible) {
+            return null;
+        }
+        if ($this->phone) {
+            return $this->phone;
+        }
+        if ($this->user && $this->user->phone_visible) {
+            return $this->user->phone;
+        }
+        return null;
+    }
 
     protected static function booted(): void
     {

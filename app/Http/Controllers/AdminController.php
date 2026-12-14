@@ -14,11 +14,15 @@ class AdminController extends Controller
     {
         return view('admin.index', [
             'listingsCount' => Listing::count(),
+            'liveCount' => Listing::where('status', Listing::STATUS_LIVE)->count(),
             'usersCount' => User::count(),
             'reportsOpen' => Report::where('status', Report::STATUS_OPEN)->count(),
-            'flagged' => Listing::where('status', Listing::STATUS_FLAGGED)->latest()->limit(10)->get(),
+            'flagged' => Listing::where('status', Listing::STATUS_FLAGGED)->with(['user', 'category'])->latest()->limit(10)->get(),
+            'listings' => Listing::with(['user', 'category'])->latest()->paginate(20),
+            'users' => User::latest()->limit(20)->get(),
             'reports' => Report::with(['reporter', 'listing'])->where('status', Report::STATUS_OPEN)->latest()->limit(20)->get(),
-            'categories' => Category::orderBy('sort_order')->get(),
+            'categories' => Category::withCount('listings')->orderBy('sort_order')->get(),
+            'featured' => Listing::where('is_featured', true)->with(['user', 'category'])->latest()->limit(10)->get(),
         ]);
     }
 
@@ -32,6 +36,12 @@ class AdminController extends Controller
     {
         $listing->update(['status' => Listing::STATUS_LIVE]);
         return back()->with('status', 'Listing approved and live.');
+    }
+
+    public function toggleFeatured(Request $request, Listing $listing)
+    {
+        $listing->update(['is_featured' => ! $listing->is_featured]);
+        return back()->with('status', $listing->is_featured ? 'Listing is now featured.' : 'Listing is no longer featured.');
     }
 
     public function resolveReport(Request $request, Report $report)

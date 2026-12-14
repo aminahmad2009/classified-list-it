@@ -15,7 +15,13 @@ class User extends Authenticatable
         'name', 'email', 'password', 'phone', 'phone_visible',
         'location_city', 'location_state', 'avatar_url', 'is_admin',
         'rating_avg', 'rating_count', 'items_sold', 'response_rate',
+        'seller_type',
     ];
+
+    public function sellerTypeLabel(): string
+    {
+        return $this->seller_type === 'business' ? 'Business' : 'Private Seller';
+    }
 
     protected $hidden = ['password', 'remember_token'];
 

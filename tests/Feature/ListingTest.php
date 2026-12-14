@@ -11,7 +11,7 @@ test('a guest cannot see the post page', function () {
     $this->get('/post')->assertRedirect('/login');
 });
 
-test('an authenticated user can post a listing and it appears live', function () {
+test('an authenticated user can post a listing as a draft and publish it from review', function () {
     $user = User::factory()->create();
     $category = Category::factory()->create();
     $this->actingAs($user)->post('/post', [
@@ -23,7 +23,13 @@ test('an authenticated user can post a listing and it appears live', function ()
         'location_neighbourhood' => 'Lincoln Park',
         'action' => 'publish',
     ])->assertRedirect();
-    $this->assertDatabaseHas('listings', ['title' => 'Trek Marlin 5 Mountain Bike', 'status' => 'live', 'price_cents' => 18000]);
+    // Phase 1 flow: store creates a draft, publish happens on the review step.
+    $this->assertDatabaseHas('listings', ['title' => 'Trek Marlin 5 Mountain Bike', 'status' => 'draft', 'price_cents' => 18000]);
+    $listing = Listing::firstWhere('title', 'Trek Marlin 5 Mountain Bike');
+    $this->get('/browse')->assertDontSee('Trek Marlin 5 Mountain Bike');
+    $this->actingAs($user)->post("/post/{$listing->id}/publish")->assertRedirect();
+    $this->assertDatabaseHas('listings', ['title' => 'Trek Marlin 5 Mountain Bike', 'status' => 'live']);
+    $this->get('/browse')->assertSee('Trek Marlin 5 Mountain Bike');
 });
 
 test('a free listing stores a null price', function () {
