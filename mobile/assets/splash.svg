@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1284" height="2778" viewBox="0 0 1284 2778">
+  <!-- ListIt splash screen, source file. Export to splash.png.
+       Teal background, white ListIt mark, same tokens as the web. -->
+  <rect width="1284" height="2778" fill="#0E9F8A"/>
+  <g transform="translate(442 1050)">
+    <path d="M200 0 L400 120 L400 320 L200 400 L0 320 L0 120 Z" fill="none" stroke="#FFFFFF" stroke-width="24" stroke-linejoin="round"/>
+    <text x="200" y="300" font-family="system-ui, sans-serif" font-size="180" font-weight="800" fill="#FFFFFF" text-anchor="middle">L</text>
+  </g>
+  <text x="642" y="1650" font-family="system-ui, sans-serif" font-size="96" font-weight="800" fill="#FFFFFF" text-anchor="middle">ListIt</text>
+  <text x="642" y="1730" font-family="system-ui, sans-serif" font-size="44" fill="#E6F7F3" text-anchor="middle">Buy, Sell and Find Anything for Free</text>
+</svg>

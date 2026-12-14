@@ -47,27 +47,39 @@ Bottom tab bar on all main screens: Home, Search, Post (centre teal +), Messages
 | Messages list | `GET /api/messages` | |
 | Send a message | `POST /api/messages/{chat}` | Local copy is stored first, so a message is never lost |
 
-The Laravel API in `routes/api.php` currently has browse, listing, post, and messages. It does not yet have favourites, saved searches, profile, or photo upload endpoints. The app handles those locally in v1 and syncs what the API supports. Adding those endpoints is web work, not mobile work.
+The Laravel API in `routes/api.php` has browse, listing, post, messages, and photo upload (`POST /api/listings/{id}/photos`, added in Phase 2). Favourites, saved searches, and profile are still local-only in the app in v1 and sync what the API supports.
+
+## Push notifications (Phase 3)
+
+- Provider: Expo Push, the default. No server credential is needed.
+  Firebase and OneSignal are the alternatives if Amin switches later.
+- Server side: `POST /api/push-tokens` and `DELETE /api/push-tokens`,
+  Sanctum auth, throttled. The server sends a push when a new message,
+  offer, or saved-search alert creates a notification, only when
+  `EXPO_PUSH_ENABLED=true`.
+- Mobile side: `mobile/src/api/push.ts` registers the Expo token on
+  launch (physical device and signed-in user only), stores it in
+  expo-secure-store, and a tap opens the chat, the listing, or
+  Messages through `mobile/src/navigation/deepLink.ts`.
+- Live delivery is not verified yet: it needs a real device and
+  `EXPO_PUSH_ENABLED=true` on the server. Simulators cannot receive
+  pushes.
 
 ## What is not yet done
 
-- Push notifications: no provider chosen yet. Expo Push is the simplest with Expo, but it needs a project id.
 - Store accounts: no Apple Developer or Google Play account yet. Bundle ids in `app.json` are placeholders: `com.listit.app`. Change them before submission.
-- App icons: `mobile/assets/icon.png`, `adaptive-icon.png`, and `favicon.png` are referenced by `app.json` and are not in the repo yet. Add them before an EAS build. No binary files were added in this scaffold on purpose.
+- App icons: SVG sources are in `mobile/assets/` (Phase 3). Export PNGs from them before an EAS build - see `mobile/assets/README.md`. No binary PNGs are committed on purpose.
 - Live map: neighbourhood card only, no live map. Map provider is still open (react-native-maps, MapLibre, or keep the card).
-- Photo upload to S3: the picker works and stores local URIs. Upload is queued until the Laravel photo endpoint exists.
 - Live testing: no run on a real device, no Expo Go review, no store submission. Typecheck was attempted in the sandbox - see below.
 
 ## Verification
 
 - TypeScript: `npx tsc --noEmit` in `mobile/` passed with zero errors on 2026-12-14. Note the sandbox quirk: `npm install` inside the workspace failed with EPERM on chown (a known sandbox limit), but the same install worked in `/tmp`, and the typecheck was run with those dependencies copied in, then the copied `node_modules/` was deleted. No `node_modules/` or `package-lock.json` is left in `mobile/`. Run `npm install` then `npx tsc --noEmit` again on a normal machine before a device review.
 - Navigation: the app uses a small state-based navigator (`src/navigation/AppNavigator.tsx`), not React Navigation. The package list does not include React Navigation for that reason.
-- Not verified: `npx expo start` on a device, Expo Go review, EAS build, App Store / Play submission, live API against a running Laravel server, push notifications.
+- Not verified: `npx expo start` on a device, Expo Go review, EAS build, App Store / Play submission, live API against a running Laravel server, live push delivery.
 
 ## Open decisions for Amin
 
-- Push provider: Expo Push, Firebase Cloud Messaging, or OneSignal.
 - Store accounts and bundle ids.
 - Live map provider.
-- Photo upload endpoint on the Laravel side.
 - Verified Seller rules (same open decision as the web).

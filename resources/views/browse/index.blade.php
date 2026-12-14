@@ -3,7 +3,12 @@
 <h1>Browse Listings in Chicago, IL</h1>
 <p>{{ number_format($total) }} Results Found{{ ! empty($filters['q']) ? ' for "' . $filters['q'] . '"' : '' }}</p>
 <div class="layout-browse">
-  @include('components.filter-sidebar', ['categories' => $categories, 'filters' => $filters])
+  <div>
+    <button class="btn btn-outline filter-toggle" type="button" data-filter-toggle aria-expanded="false" aria-controls="filter-drawer">Filters</button>
+    <div class="filter-drawer" id="filter-drawer">
+      @include('components.filter-sidebar', ['categories' => $categories, 'filters' => $filters])
+    </div>
+  </div>
   <div>
     <div class="browse-toolbar">
       <div>
@@ -47,7 +52,11 @@
       @forelse ($listings as $listing)
         @include('components.listing-card', ['listing' => $listing, 'view' => $filters['view'] ?? 'grid'])
       @empty
-        <p>No listings found. Try clearing a filter.</p>
+        <div class="empty-state">
+          <h2>No listings found</h2>
+          <p>Try clearing a filter, or widening the price or distance.</p>
+          <p><a class="btn btn-outline" href="{{ route('browse.index') }}">Clear Filters</a></p>
+        </div>
       @endforelse
     </div>
     <div style="margin-top:16px;">{{ $listings->links() }}</div>

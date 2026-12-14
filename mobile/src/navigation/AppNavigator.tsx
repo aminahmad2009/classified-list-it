@@ -1,7 +1,8 @@
 // ListIt mobile - app navigator. State-based stack over the bottom tabs.
 // Tabs: Home, Search, Post, Messages, Profile. Stack screens: Listing Detail,
 // Chat Thread, Post Review. Back returns to the previous screen.
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { registerDeepLinkHandler } from './deepLink';
 import { SafeAreaView, StyleSheet } from 'react-native';
 import { colors } from '../theme';
 import type { Navigation, Screen, TabKey } from './types';
@@ -39,6 +40,15 @@ export function AppNavigator(): React.JSX.Element {
     () => ({ goToListing, goToChat, goToTab, goToPostReview, goBack }),
     [goToListing, goToChat, goToTab, goToPostReview, goBack],
   );
+
+  // Phase 3: let push taps open the right screen.
+  useEffect(() => {
+    registerDeepLinkHandler({
+      goToChat,
+      goToListing,
+      goToMessages: () => goToTab('messages'),
+    });
+  }, [goToChat, goToListing, goToTab]);
 
   const activeTab: TabKey = current.name === 'tabs' ? current.tab : 'home';
 

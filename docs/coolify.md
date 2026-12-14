@@ -26,6 +26,8 @@ One service, one deployment. No separate frontend service.
 - AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_DEFAULT_REGION, AWS_BUCKET, AWS_ENDPOINT - S3-compatible storage for listing photos.
 - REVERB_APP_ID, REVERB_APP_KEY, REVERB_APP_SECRET - for chat, in Phase 2.
 - MAIL_MAILER, MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_FROM_ADDRESS.
+- EXPO_PUSH_ENABLED=true - only when push notifications are wanted (Phase 3). False or unset means no push is sent. Expo Push needs no server credential.
+- GD or Imagick on the deploy host (php8.3-gd) - so listing photo thumbnails are real 400px images. Without it, thumbnails fall back to the uploaded file.
 
 ## Deploy commands
 

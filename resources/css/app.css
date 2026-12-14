@@ -62,17 +62,48 @@ img { max-width: 100%; }
 .chat-mine { background: var(--color-primary-light); border-radius: var(--radius-md); padding: 8px 12px; }
 .chat-theirs { background: var(--color-bg); border-radius: var(--radius-md); padding: 8px 12px; }
 .bottom-nav-post { background: var(--color-primary); color: #fff !important; border-radius: 999px; width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; margin-top: -24px; font-weight: 800; }
+/* Phase 3 - responsive, accessibility, and state polish. Tokens only. */
+.skip-link { position: absolute; left: -999px; top: 0; background: var(--color-ink); color: #fff; padding: 10px 16px; z-index: 100; border-radius: 0 0 var(--radius-md) 0; }
+.skip-link:focus { left: 0; color: #fff; }
+:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+.btn:focus-visible, .bottom-nav a:focus-visible { outline-offset: 0; }
+.empty-state { text-align: center; padding: var(--space-8) var(--space-4); color: var(--color-muted); }
+.empty-state h2 { margin-bottom: var(--space-2); }
+.loading { display: inline-block; width: 18px; height: 18px; border: 3px solid var(--color-border); border-top-color: var(--color-primary); border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.error-state { border: 1px solid var(--color-danger); background: var(--color-danger-light); border-radius: var(--radius-md); padding: var(--space-4); }
+.filter-toggle { display: none; width: 100%; margin-bottom: var(--space-3); }
+.detail-actions { display: none; gap: 8px; flex-wrap: wrap; }
+.gallery-main { aspect-ratio: 4 / 3; }
+@media (prefers-reduced-motion: reduce) {
+  .loading { animation: none; }
+  * { scroll-behavior: auto !important; }
+}
+@media (min-width: 641px) and (max-width: 1200px) {
+  .grid { grid-template-columns: repeat(3, 1fr); }
+}
 @media (max-width: 900px) {
   .grid { grid-template-columns: repeat(2, 1fr); }
   .layout-browse, .layout-detail { grid-template-columns: 1fr; }
+  /* Filters collapse to a drawer on tablet and phone. The toggle is a
+     plain button wired in resources/js/app.js, no framework needed. */
+  .filter-toggle { display: block; }
+  .filter-drawer { display: none; }
+  .filter-drawer.open { display: block; }
 }
 @media (max-width: 640px) {
   .header-inner { flex-wrap: wrap; }
   .header-search { flex-basis: 100%; order: 3; }
+  .header-inner > a:not(.logo):not(.btn) { font-size: 14px; }
   .stat-grid { grid-template-columns: 1fr 1fr; }
   .list-view .listing-card { grid-template-columns: 1fr; }
   .hero-search { flex-direction: column; }
   .grid { grid-template-columns: 1fr 1fr; }
+  /* Sticky seller actions on phone, like the mobile mockup. */
+  .detail-actions { display: flex; position: sticky; bottom: 64px; background: var(--color-card); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 8px; z-index: 15; box-shadow: var(--shadow-lg); }
+  .gallery-main { max-height: 320px; }
+  .gallery-thumbs img { width: 64px; height: 52px; }
+  .steps { flex-wrap: wrap; }
   .bottom-nav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; background: var(--color-card); border-top: 1px solid var(--color-border); justify-content: space-around; padding: 8px 4px calc(8px + env(safe-area-inset-bottom)); z-index: 30; }
   .bottom-nav a { color: var(--color-muted); font-size: 12px; text-align: center; }
   .bottom-nav a.active { color: var(--color-primary); }

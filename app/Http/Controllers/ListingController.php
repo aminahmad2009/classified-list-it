@@ -29,11 +29,27 @@ class ListingController extends Controller
         $isFavourite = $request->user()
             ? $listing->favourites->contains('user_id', $request->user()->id)
             : false;
-        $related = Listing::live()->where('category_id', $listing->category_id)
+        $related = Listing::live()->with(['category', 'user', 'coverPhoto'])
+            ->where('category_id', $listing->category_id)
             ->where('id', '!=', $listing->id)
             ->orderByDesc('views')->limit(4)->get();
 
-        return view('listings.show', compact('listing', 'isFavourite', 'related'));
+        return view('listings.show', [
+            'listing' => $listing,
+            'isFavourite' => $isFavourite,
+            'related' => $related,
+            'title' => $listing->metaTitle(),
+            'description' => $listing->metaDescription(),
+            'ogImage' => $listing->ogImageUrl(),
+            'ogType' => 'product',
+            'canonical' => $listing->url(),
+            'jsonLd' => $listing->jsonLd(),
+            'breadcrumbs' => [
+                ['label' => 'Home', 'url' => route('home')],
+                ['label' => $listing->category->name, 'url' => route('browse.category', $listing->category)],
+                ['label' => $listing->title, 'url' => $listing->url()],
+            ],
+        ]);
     }
 
     public function offer(Request $request, Listing $listing, OfferService $offers)

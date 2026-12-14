@@ -26,7 +26,7 @@
   @forelse ($trending as $listing)
     @include('components.listing-card', ['listing' => $listing])
   @empty
-    <p>No trending listings yet.</p>
+    <div class="empty-state"><h2>No trending listings yet</h2><p>New listings will show here once they get views.</p></div>
   @endforelse
 </div>
 <p><a href="{{ route('browse.index', ['sort' => 'recommended']) }}">See All</a></p>
@@ -35,7 +35,7 @@
   @forelse ($featured as $listing)
     @include('components.listing-card', ['listing' => $listing])
   @empty
-    <p>No featured items yet.</p>
+    <div class="empty-state"><h2>No featured items yet</h2><p>Free items will show here once they are posted.</p></div>
   @endforelse
 </div>
 <h2 style="margin-top:24px;">Recent Free Listings</h2>
@@ -43,7 +43,7 @@
   @forelse ($free as $listing)
     @include('components.listing-card', ['listing' => $listing])
   @empty
-    <p>No free listings yet.</p>
+    <div class="empty-state"><h2>No free listings yet</h2><p><a class="btn" href="{{ route('post.create') }}">Post the first free listing</a></p></div>
   @endforelse
 </div>
 <p><a href="{{ route('browse.index', ['free_only' => 1]) }}">See All</a></p>

@@ -16,6 +16,21 @@ class NotificationService
     public function notify(User $user, string $type, string $title, string $body, array $data = []): void
     {
         $user->notify(new ListItNotification($type, $title, $body, $data));
+        // Phase 3: the same event also goes out as a push, but only as a
+        // queued job, and only when Expo Push is enabled. With push
+        // disabled (the default in local dev and tests) this is a no-op
+        // and no HTTP call is made.
+        \App\Jobs\SendPushNotification::dispatch(
+            $user->id,
+            $title,
+            $body,
+            array_filter([
+                'chat_id' => $data['chat_id'] ?? null,
+                'listing_id' => $data['listing_id'] ?? null,
+                'offer_id' => $data['offer_id'] ?? null,
+                'kind' => $type,
+            ], fn ($value) => $value !== null),
+        );
     }
 
     public function notifyMessage(User $recipient, User $sender, Listing $listing, int $chatId): void

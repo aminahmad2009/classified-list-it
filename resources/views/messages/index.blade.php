@@ -17,7 +17,11 @@
     <p><span class="price">{{ $chat->listing->priceLabel() }}</span></p>
   </div>
 @empty
-  <p>No chats yet. Open a listing and tap Chat with Seller.</p>
+  <div class="empty-state">
+    <h2>No chats yet</h2>
+    <p>Open a listing and tap Chat with Seller.</p>
+    <p><a class="btn" href="{{ route('browse.index') }}">Browse Listings</a></p>
+  </div>
 @endforelse
 {{ $chats->links() }}
 @endsection

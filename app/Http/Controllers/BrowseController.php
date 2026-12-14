@@ -47,6 +47,9 @@ class BrowseController extends Controller
             'filters' => $filters,
             'currentCategory' => $category,
             'savedSearches' => $savedSearches,
+            'title' => $category->name . ' classifieds in Chicago, IL | ListIt - Free Classifieds',
+            'description' => 'Browse ' . $category->name . ' for free in Chicago, IL. ' . number_format($result['total']) . ' listings. Post 100% free ads in 30 seconds.',
+            'canonical' => route('browse.category', $category),
         ]);
     }
 }

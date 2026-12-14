@@ -7,6 +7,7 @@ use App\Http\Controllers\ListingController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OfferController;
 use App\Http\Controllers\PostController;
+use App\Http\Controllers\PushTokenController;
 use Illuminate\Support\Facades\Route;
 
 // API for the mobile app. Same controllers, same rules, same auth.
@@ -26,4 +27,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/offers/{offer}/counter', [OfferController::class, 'counter'])->middleware('throttle:30,1');
     Route::post('/offers/{offer}/withdraw', [OfferController::class, 'withdraw'])->middleware('throttle:30,1');
     Route::get('/notifications', [NotificationController::class, 'apiIndex']);
+    // Phase 3: Expo Push tokens. A device registers once, not on every launch.
+    Route::post('/push-tokens', [PushTokenController::class, 'store'])->middleware('throttle:10,1');
+    Route::delete('/push-tokens', [PushTokenController::class, 'destroy'])->middleware('throttle:10,1');
 });

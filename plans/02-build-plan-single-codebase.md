@@ -370,3 +370,148 @@ everything in the workspace for a single batched push later.
 - Store accounts and bundle ids, app icons, EAS build: not done.
 - Real thumbnails need GD or Imagick on the deploy host.
 - Full checklist: docs/06-phase2-checklist.md.
+
+## Phase 3 - Mobile Polish and Launch Prep - build log (2026-12-14)
+
+### Responsive audit and polish
+- CSS polish in `resources/css/theme.css`: skip link, visible focus
+  states, empty states, loading states, error states, filter drawer
+  (slide-in from the right on mobile, sidebar on desktop), sticky
+  Call / Chat action bar on listing detail, gallery thumbnails,
+  overflow guards (`overflow-x: hidden` on html/body, wrapping long
+  titles and URLs).
+- Browse filter sidebar collapses to a drawer with open/close buttons
+  and a backdrop. Filter state is preserved through the GET form.
+- Empty states added to home, browse, messages, profile, saved
+  searches, and notifications, with a clear action for each.
+- Bottom tab bar on mobile is `position: fixed` with body padding so
+  content is never hidden under it. `safe-area-inset-bottom` used.
+- Gallery on small screens uses the 4:3 thumb, with clickable
+  thumbnails. Gallery main image switches without a reload.
+
+### SEO
+- `Listing::metaTitle()`, `metaDescription()`, `ogImageUrl()`,
+  `jsonLd()` and `breadcrumbJsonLd()` in `app/Models/Listing.php`.
+  All values come from the database, no invented counts.
+- Layout head (`resources/views/layouts/app.blade.php`) now emits
+  title, description, canonical, Open Graph, Twitter card, JSON-LD
+  Product/Offer and BreadcrumbList.
+- Sitemap `routes/web.php` `/sitemap.xml` now includes all live
+  listings (lastmod from updated_at) and all categories, not just
+  static pages. `HomeController::sitemap` was replaced by a route
+  closure to keep the controller lean.
+- `robots.txt` route added: allows all, disallows /admin, /login,
+  /register, /messages, /profile, /favourites, /post, and points at
+  the sitemap.
+- Privacy page added at `/privacy` (`resources/views/pages/privacy.blade.php`,
+  route in `routes/web.php`), linked from the footer next to Terms.
+
+### Performance
+- `HomeController` caches category counts (`home.categories`,
+  5 minutes) and trending listings (`home.trending`, 5 minutes).
+  The featured rail is cached for 2 minutes.
+- `Listing::with(['category', 'user', 'coverPhoto'])` eager loaded
+  on home and browse. Detail eager loads category, user, photos,
+  and reviews.
+- Browse and home use `thumb_url` (400px) from the card, not the
+  full photo. `resources/views/components/listing-card.blade.php`
+  uses `thumb_url ?? photo_url` with `loading="lazy"` and an alt
+  attribute with the listing title.
+- Cache headers: `Cache-Control: public, max-age=300` on the home
+  page response, `max-age=600` on sitemap and robots.
+- Performance checklist is section 5 of docs/08-launch-checklist.md.
+
+### Push notifications - Expo Push (default)
+- Provider decision: Expo Push is the default because the app is
+  already Expo, it needs no server credentials for a first launch,
+  and it works on both platforms from one endpoint. Firebase
+  Cloud Messaging and OneSignal are the alternatives; both need
+  server credentials (FCM service account key, or OneSignal REST
+  key and app id) if Amin switches to them later.
+- Server side: migration `2026_12_14_000008_phase3_push_tokens`
+  (expo_push_tokens table), model `App\Models\ExpoPushToken`,
+  service `App\Services\PushNotificationService`, queue job
+  `App\Jobs\SendPushNotification`, controller
+  `App\Http\Controllers\Api\PushTokenController`, routes
+  `POST /api/push-tokens` and `DELETE /api/push-tokens`, both
+  Sanctum auth and throttled at 10 per minute.
+- A new message, offer, or saved-search alert sends a push through
+  the Phase 2 notification records, via `NotificationService::notify`.
+- Expo receipt handling: a `DeviceNotRegistered` receipt deletes the
+  token so dead devices do not keep getting pushes.
+- `EXPO_PUSH_ENABLED` in `config/services.php` and `.env.example`.
+  Off by default; no push is sent while it is off.
+- Mobile side: `mobile/src/api/push.ts` registers the Expo token
+  (physical device only, signed-in user only), stores it in
+  expo-secure-store, and handles a tap by opening the chat, the
+  listing, or Messages. `mobile/src/navigation/deepLink.ts` bridges
+  the state-based navigator. `App.tsx` wires registration and the
+  response listener. `expo-notifications` ~0.28.0 and `expo-device`
+  ~6.0.0 added to `mobile/package.json`.
+
+### App icons and store prep
+- SVG sources in `mobile/assets/`: `icon.svg` (1024x1024),
+  `adaptive-icon.svg` (foreground, transparent background, safe
+  area), `splash.svg`, `favicon.svg`, plus `mobile/assets/README.md`
+  with export steps. No binary PNGs are committed.
+- `mobile/app.json` updated: name ListIt, slug listit, version
+  1.0.0, description, splash config, `expo-notifications` plugin.
+  Bundle id `com.listit.app` is a placeholder; Amin must confirm it
+  before the first submission (see docs/07-store-listing.md).
+- Store listing drafts: docs/07-store-listing.md (name, tagline,
+  description, keywords, categories, screenshot list, icon export,
+  what Amin must supply).
+
+### Launch checklist
+- docs/08-launch-checklist.md: pre-launch checks, Coolify env,
+  single-container deploy steps, smoke test, performance checklist,
+  rollback plan, post-launch monitoring, still-open items.
+- docs/coolify.md updated with EXPO_PUSH_ENABLED and the GD note.
+
+### Accessibility and safety
+- All listing-card and gallery images have alt text (the listing
+  title). Form fields have labels in the post wizard and auth forms.
+  Focus states use the brand colour with a 2px outline.
+- Report and block flows are reachable from mobile: report button
+  on the mobile listing detail screen, block from the chat thread
+  header, both already backed by the Phase 2 API.
+
+### Verification
+- php artisan test: 77 passed, 303 assertions (was 65 passed / 252 in
+  Phase 2). 12 new tests in tests/Feature/Phase3Test.php.
+- php artisan migrate --seed on SQLite: 7 users, 12 listings, 6 chats,
+  6 messages, 2 reviews, 9 categories, expo_push_tokens table created
+  and empty. David Miller verified, admin user present, $160 offer
+  thread intact.
+- php -l passes on all PHP files under app/, routes/, database/, tests/.
+- composer audit: no security vulnerability advisories found.
+- Mobile npx tsc --noEmit: zero errors (install in /tmp, node_modules
+  removed after; new deps expo-notifications ~0.28.0 and expo-device
+  ~6.0.0 installed and typechecked fine).
+- Two real bugs found by running the tests and fixed in this phase:
+  tests failed with a BroadcastException because the .env created
+  during verification set BROADCAST_CONNECTION=reverb while no Reverb
+  server was running; phpunit.xml now pins BROADCAST_CONNECTION=null
+  so tests never depend on a live broadcaster. The Phase 3 thumbnail
+  test assumed seeded listings have photos; they do not, so the test
+  now creates a cover photo and asserts the thumb URL is used and the
+  full photo URL is not.
+
+### Cleanup after verification
+- vendor/ deleted, .env deleted, database/database.sqlite deleted,
+  storage/logs cleared, /tmp mobile check copy removed. composer.lock
+  kept. No vendor/, node_modules/, .env, or binary files. The 11
+  JPGs in samples/ stay out of the GitHub text push.
+
+### Still open after Phase 3
+- Map provider not chosen, no live map, neighbourhood text card only.
+- Breeze/Fortify not installed, small AuthController only.
+- Docker build/run, live Postgres, live Reverb, Horizon, S3, Vite
+  build, live HTTP smoke test: not run.
+- Live push delivery not verified (needs a real device and
+  EXPO_PUSH_ENABLED=true). Expo Push needs no credentials, but the
+  first real push must be tested on a device.
+- Store accounts, bundle id confirmation, PNG icon export,
+  screenshots, EAS build: not done, Amin to supply.
+- Real thumbnails need GD or Imagick on the deploy host.
+- Full checklist: docs/08-launch-checklist.md.

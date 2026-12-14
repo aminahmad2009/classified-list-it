@@ -67,6 +67,28 @@ export async function apiPost<T>(path: string, body: Record<string, unknown>): P
   }
 }
 
+export async function apiDelete<T>(path: string, body: Record<string, unknown>): Promise<ApiResult<T>> {
+  try {
+    const token = await getToken();
+    const response = await fetch(`${API_BASE_URL}/api${path}`, {
+      method: 'DELETE',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+      return { ok: false, data: null, error: `Request failed with status ${response.status}` };
+    }
+    const data = (await response.json()) as T;
+    return { ok: true, data, error: null };
+  } catch (err) {
+    return { ok: false, data: null, error: err instanceof Error ? err.message : 'Network error' };
+  }
+}
+
 // Quick reachability check. Used on launch to decide live API vs seed fallback.
 export async function apiReachable(): Promise<boolean> {
   try {

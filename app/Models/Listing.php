@@ -166,6 +166,57 @@ class Listing extends Model
         return Str::slug($this->title);
     }
 
+    // SEO helpers, Phase 3. All values come from the listing itself.
+    public function metaTitle(): string
+    {
+        return $this->title . ' - ' . $this->priceLabel() . ' | ListIt - Free Classifieds';
+    }
+
+    public function metaDescription(): string
+    {
+        $text = trim((string) $this->description);
+        $location = trim($this->location_neighbourhood . ', ' . $this->location_city . ', ' . $this->location_state, ', ');
+        $full = $text . ($location !== '' ? ' Located in ' . $location . '.' : '');
+        return Str::limit($full, 160, '');
+    }
+
+    public function ogImageUrl(): ?string
+    {
+        $cover = $this->coverPhoto ?? $this->photos->first();
+        if (! $cover) {
+            return null;
+        }
+        return url($cover->url);
+    }
+
+    // JSON-LD structured data for a listing: Product with an Offer.
+    // Price is in USD cents on the model, dollars here. Free listings
+    // use price 0. No invented values.
+    public function jsonLd(): array
+    {
+        return [
+            '@context' => 'https://schema.org',
+            '@type' => 'Product',
+            'name' => $this->title,
+            'description' => $this->metaDescription(),
+            'category' => $this->category?->name,
+            'image' => $this->ogImageUrl(),
+            'offers' => [
+                '@type' => 'Offer',
+                'price' => $this->is_free ? 0 : ($this->price_cents ?? 0) / 100,
+                'priceCurrency' => 'USD',
+                'availability' => $this->status === self::STATUS_LIVE
+                    ? 'https://schema.org/InStock'
+                    : 'https://schema.org/OutOfStock',
+                'itemCondition' => 'https://schema.org/' . match ($this->condition) {
+                    'new' => 'NewCondition',
+                    'like_new', 'very_good' => 'RefurbishedCondition',
+                    default => 'UsedCondition',
+                },
+            ],
+        ];
+    }
+
     public function url(): string
     {
         return route('listings.show', ['listing' => $this->id, 'slug' => $this->slug()]);

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- ListIt app icon, source file. Export to icon.png at 1024x1024 before
+       an EAS build. See docs/07-store-listing.md for the export steps. -->
+  <rect width="1024" height="1024" rx="224" fill="#0E9F8A"/>
+  <path d="M512 232 L744 392 L744 712 L512 812 L280 712 L280 392 Z" fill="none" stroke="#FFFFFF" stroke-width="48" stroke-linejoin="round"/>
+  <text x="512" y="660" font-family="system-ui, sans-serif" font-size="300" font-weight="800" fill="#FFFFFF" text-anchor="middle">L</text>
+  <text x="512" y="920" font-family="system-ui, sans-serif" font-size="72" font-weight="700" fill="#FFFFFF" text-anchor="middle">ListIt</text>
+</svg>

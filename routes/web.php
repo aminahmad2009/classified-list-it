@@ -23,6 +23,8 @@ Route::get('/about', [StaticPageController::class, 'about'])->name('about');
 Route::get('/safety', [StaticPageController::class, 'safety'])->name('safety');
 Route::get('/help', [StaticPageController::class, 'help'])->name('help');
 Route::get('/terms', [StaticPageController::class, 'terms'])->name('terms');
+Route::get('/privacy', [StaticPageController::class, 'privacy'])->name('privacy');
+Route::get('/robots.txt', [StaticPageController::class, 'robots'])->name('robots');
 Route::get('/sitemap.xml', [StaticPageController::class, 'sitemap'])->name('sitemap');
 Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:20,1')->name('login.store');

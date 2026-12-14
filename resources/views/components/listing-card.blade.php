@@ -1,7 +1,7 @@
 <article class="card listing-card">
   <a href="{{ $listing->url() }}">
     @if ($listing->coverPhoto)
-      <img src="{{ $listing->coverPhoto->url }}" alt="{{ $listing->title }}" loading="lazy">
+      <img src="{{ $listing->coverPhoto->thumb_url ?? $listing->coverPhoto->url }}" alt="{{ $listing->title }}" loading="lazy">
     @else
       <div class="listing-photo-placeholder">{{ $listing->title }}</div>
     @endif

@@ -59,6 +59,16 @@
     </div>
   </div>
 </div>
+<div class="detail-actions" role="group" aria-label="Contact seller">
+  @auth
+    <form action="{{ route('messages.start', $listing) }}" method="post" style="flex:1;">@csrf<button class="btn" type="submit" style="width:100%;">Chat with Seller</button></form>
+  @else
+    <a class="btn" href="{{ route('login') }}" style="flex:1;">Chat with Seller</a>
+  @endauth
+  @if ($listing->displayPhone())
+    <a class="btn btn-outline" href="tel:{{ preg_replace('/[^0-9+]/', '', $listing->displayPhone()) }}">Call</a>
+  @endif
+</div>
 @if ($related->count())
   <h2 style="margin-top:24px;">Related Listings</h2>
   <div class="grid">
