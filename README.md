@@ -14,7 +14,8 @@ Free classifieds and listings, web and mobile, in one codebase.
 
 ## Status
 
-- 2026-12-14: Plan v2, single codebase. Design mockups collected, 11 screens.
+- 2026-12-14: Plan v3, single codebase. Stack locked: Laravel 12 monolith, Blade + Tailwind + Livewire, PostgreSQL 16, Redis 7, Docker on Coolify, one service. Design mockups collected, 11 screens.
+- Phase 0 started 2026-12-14: Laravel scaffold, design tokens, categories, seed catalog.
 - Working prototype: built in Muse as a separate preview app (slug `listit`). This repo is the production build target, not the prototype.
 
 ## Quick start - after the build starts

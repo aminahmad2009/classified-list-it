@@ -1,6 +1,6 @@
 # ListIt - Build Plan - Single Codebase
 
-Status: Plan v2, 2026-12-14
+Status: Plan v3, 2026-12-14 - Stack locked by Amin: Laravel 12 monolith
 Rule: Do not create separate frontend and backend. One repo, one codebase, one deployment.
 
 ## 1. Why one codebase
@@ -14,9 +14,9 @@ For ListIt, one codebase means:
 - No CORS between frontend and backend, no two version skews, no two deploys to keep in sync.
 - Mobile later uses the same server, it does not need a second backend.
 
-## 2. Stack choice - recommended
+## 2. Stack choice - LOCKED 2026-12-14 by Amin
 
-### Recommended: Laravel 12 monolith
+### Locked: Laravel 12 monolith
 
 - Language: PHP 8.3, Laravel 12.
 - Pages: Blade + Tailwind CSS, with Livewire for interactive parts (search filters, favourites, chat, post steps). No separate React app.
@@ -28,14 +28,10 @@ For ListIt, one codebase means:
 - Tests: PHPUnit / Pest, feature tests for posting, search, chat, favourites.
 - Deploy: Docker, one app container + Postgres + Redis, on Coolify, one service.
 
-### Alternative: Next.js monolith
+### Rejected: Next.js monolith
 
-- Next.js 15, TypeScript, App Router, React Server Components.
-- Pages and API routes in the same app, Prisma + PostgreSQL, NextAuth, Tailwind.
-- One deploy on Coolify / Vercel.
-- Use this only if Amin prefers TypeScript over PHP for this product. Do not run both stacks.
-
-Decision needed from Amin before Phase 1 code: Laravel or Next.js. The rest of this plan is written for Laravel, and maps 1 to 1 to Next.js if he chooses that.
+- Next.js 15, TypeScript, App Router, Prisma, NextAuth was considered and rejected on 2026-12-14.
+- Reason: Amin ships faster in Laravel, classifieds is CRUD plus search not a complex SPA, Blade gives server-rendered SEO with less JavaScript to maintain, and Laravel has auth, queues, Reverb chat, and photo handling built in. Do not run both stacks. Do not reopen this decision without Amin saying so.
 
 ## 3. Folder layout - one app
 
@@ -96,11 +92,15 @@ See `docs/03-data-model.md` for full tables. Summary:
 
 ## 6. Build order
 
-### Phase 0 - Setup and design lock, 1 to 2 days
-- Lock stack (Laravel or Next.js), hosting, map provider, verification rules.
-- Copy design tokens from `docs/01-design-system.md` into one CSS file. No hard-coded colours outside it.
+### Phase 0 - Setup and design lock, 1 to 2 days - STARTED 2026-12-14
+- Stack locked: Laravel 12 monolith. Hosting: Coolify, one service. Database: PostgreSQL 16. Cache and queue: Redis 7.
+- Design tokens locked from `docs/01-design-system.md`: primary teal approx #0E9F8A, dark #0B7A6E, light bg #E6F7F3, ink #0F1E2E, muted #64748B, page bg #F8FAFB, border #E5E7EB, success green #16A34A. Copy into one CSS tokens file. No hard-coded colours outside it.
+- Categories locked, 8: Cars and Vehicles, Real Estate, Jobs, Electronics and Mobile, Home and Furniture, Services, Fashion and Clothing, Free Stuff.
+- Listing fields locked: title max 100, category, condition (New, Like New, Good, Fair, Very Good), price_cents or FREE, description, up to 10 photos JPG/PNG up to 10MB, location neighbourhood, city, state, phone, contact method, show phone flag.
+- Map provider and verification rules: still open, see Section 9 in plans/01. Default for Phase 0: neighbourhood circle map, no exact address, verification by phone and email first, manual review for Verified badge.
 - Seed catalog from the mockups.
 - Auth, profile, categories.
+- Phase 0 deliverable: Laravel scaffold in this repo, with migrations, models, seeders, Blade layout with tokens, routes in Section 4, Docker and Coolify docs, and passing tests. No code in `frontend/` or `backend/` folders.
 
 ### Phase 1 - Web MVP, 2 to 3 weeks
 - Home, browse with filters and sort, listing detail.
@@ -144,3 +144,47 @@ See `docs/03-data-model.md` for full tables. Summary:
 - Do not store tokens in localStorage.
 - Do not show exact home addresses on the map.
 - Do not invent listing counts. Counts come from the database.
+
+## 10. Phase 0 build log - 2026-12-14
+
+Stack locked by Amin: Laravel 12 monolith. Scaffold built in this workspace, not pushed to GitHub yet.
+
+### What was added
+- Laravel 12.77.0 skeleton, PHP 8.3, composer.json and composer.lock (370K), package.json and vite.config.js for Tailwind 4.
+- `app/`: 11 models, 11 controllers (including AuthController with login, register, logout), StoreListingRequest, 3 policies, 4 services, 2 jobs, 1 notification, 4 Livewire components, 2 providers, 1 middleware, ExpireListings command.
+- `routes/`: web.php with home, browse, listing, post, messages, profile, favourites, saved searches, report, admin; api.php with Sanctum routes for the future mobile app, same controllers; console.php and channels.php.
+- `database/`: 8 migrations covering 11 tables plus cache, jobs, sessions; 3 factories; 4 seeders.
+- `resources/`: design-tokens.css with all tokens in one place, app.css with header, cards, grids, bottom tab bar and mobile breakpoints, app.js, layouts, 5 components (listing-card, filter-sidebar, seller-card, safety-tips, bottom-nav), 15 pages, 4 Livewire views.
+- `tests/`: 19 Pest tests (5 files), phpunit.xml with sqlite memory config.
+- `docker/`: Dockerfile (php:8.3-apache, one container), apache.conf, docker-compose.yml (app + Postgres 16 + Redis 7 + worker), entrypoint.sh.
+- `docs/coolify.md` and `docs/02-phase0-checklist.md`.
+
+### What was verified - all run on this VM
+- `php -l` passes on all PHP files in app, routes, database, tests.
+- `composer validate` passes. `composer audit` reports no security vulnerability advisories.
+- `composer install` downloaded 122 packages, then `laravel/reverb` and `mockery/mockery` were added (Reverb for chat, Mockery required by Laravel TestCase).
+- `php artisan --version` reports Laravel Framework 12.77.0. `php artisan route:list` shows all web, api, Horizon, and Livewire routes.
+- `php artisan migrate --seed` on SQLite: 8 migrations run, seeders create 9 categories (8 top level plus Bicycles and Cycling subcategory), 6 users, 12 listings. Verified by sqlite3 query.
+- `php artisan test`: 19 passed, 45 assertions, 0 failed.
+- No em dash character in any new file (grep scan of app, routes, database, resources, config, plans, docs, tests, docker).
+- No `frontend/` or `backend/` folder. No separate React app. No separate Node API server.
+
+### Bugs found and fixed during Phase 0
+- config/app.php had an empty providers list, so no default Laravel providers were registered and artisan failed with "Target class [files] does not exist". Fixed by restoring ServiceProvider::defaultProviders() plus the two app providers.
+- Broadcast default was reverb but laravel/reverb was not installed, so artisan failed with "Class Pusher\Pusher not found". Fixed by adding laravel/reverb to composer.json and installing it.
+- Tests failed with "Class Mockery not found". Fixed by adding mockery/mockery to require-dev.
+- Tests failed with "Route [login] not defined" (7 failures). Fixed by adding AuthController with real login, register, and logout routes instead of a Breeze placeholder.
+- SearchService used Postgres-only `ilike`. Fixed to use LOWER() with LIKE, which works on both Postgres and SQLite.
+
+### Cleanup after verification
+- vendor/ (79M) deleted, .env deleted, database/database.sqlite deleted, storage/logs cleared. composer.lock kept. No vendor/, node_modules/, .env, or binary files in the new scaffold. The 11 JPGs in samples/ are pre-existing mockups, not part of this scaffold, and must stay out of the GitHub text push.
+
+### Still open
+- Map provider: not chosen. Listing detail shows a neighbourhood text card, no live map yet.
+- Verification rules for Verified Seller: not locked. Seed data marks David Miller verified, rules are still to confirm (phone, email, ID, or manual review).
+- Breeze / Fortify: not installed. Auth is a small AuthController with session login in Phase 0. Add Breeze or Fortify in Phase 1 if Amin wants password reset, email verification, and two-factor auth out of the box.
+- Docker build and run: not run on this VM. Dockerfile and docker-compose.yml are written but not built.
+- Live Postgres 16 migrate and seed: not run. Verified on SQLite only. Postgres is the production target.
+- Live Reverb chat, Horizon dashboard, S3 photo storage: configured, not run live.
+- Tailwind build (npm / Vite): not run. CSS is plain CSS with tokens, no build step needed for Phase 0.
+- Mobile native app: not started. Web is responsive with a bottom tab bar on small screens, same routes.
