@@ -21,6 +21,10 @@ class AuthController extends Controller
             'password' => 'required|string',
         ]);
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            if ($request->user()->isSuspended()) {
+                Auth::logout();
+                return back()->withErrors(['email' => 'This account is suspended. Contact support for help.'])->onlyInput('email');
+            }
             $request->session()->regenerate();
             return redirect()->intended(route('home'));
         }

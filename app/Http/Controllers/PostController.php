@@ -36,6 +36,10 @@ class PostController extends Controller
             $photos->setCover($listing, $stored[$cover]->id);
         }
 
+        if ($request->expectsJson()) {
+            return response()->json($listing->fresh()->toApiArray(), 201);
+        }
+
         if ($request->input('action') === 'draft') {
             return redirect()->route('profile.index')->with('status', 'Draft saved. Publish it from your profile when you are ready.');
         }
@@ -54,6 +58,10 @@ class PostController extends Controller
     {
         $this->authorize('update', $listing);
         $listing->update(['status' => Listing::STATUS_LIVE]);
+        app(\App\Services\NotificationService::class)->alertForListing($listing->fresh());
+        if ($request->expectsJson()) {
+            return response()->json($listing->fresh()->toApiArray());
+        }
         return redirect()->route('listings.show', ['listing' => $listing->id, 'slug' => $listing->slug()])
             ->with('status', 'Your listing is now live.');
     }
@@ -94,6 +102,9 @@ class PostController extends Controller
     {
         $this->authorize('update', $listing);
         $listing->update(['status' => Listing::STATUS_SOLD]);
+        $seller = $listing->user;
+        $seller->increment('items_sold');
+        app(\App\Services\VerificationService::class)->refresh($seller->fresh());
         return back()->with('status', 'Listing marked as sold.');
     }
 

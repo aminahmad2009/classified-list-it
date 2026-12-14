@@ -273,3 +273,100 @@ everything in the workspace for a single batched push later.
 - Image thumbnails: ProcessPhoto uses the uploaded file as its own thumbnail.
   Add Intervention Image for real resized thumbnails.
 - Full checklist: docs/04-phase1-checklist.md.
+
+## Phase 2 - Chat and Trust - build log (2026-12-14)
+
+### What was built
+- Live chat: MessageSent event on private channel chat.{id} (Reverb), ChatBox
+  Livewire with 5s poll, typing indicator (5s cache key), read receipts via
+  buyer_read_at / seller_read_at, unread counts in header, bottom tab bar and
+  Messages tabs (All / Buying / Selling), message search. Seed threads kept
+  working: David Miller $160 offer, Sarah Jenkins sofa, Marcus Vance desk,
+  Elena Rostova MacBook, Jordan Lee Civic, Amy Peterson guitar.
+- Offers: create from listing detail or chat, accept / decline / counter /
+  withdraw. Accepting reserves the listing; mark sold increments items_sold
+  and refreshes verification.
+- Report / block / safety: Report Ad and Report User, Block User (no messaging
+  either way, listings hidden from each other in browse and detail), Safety
+  Tips on listing detail and in chat. ScamCheck flags keyword patterns for
+  human review and opens a Report; the message is still delivered, never
+  auto-banned on keywords alone.
+- Moderation queue in /admin: reports with open / reviewed / actioned and
+  outcomes (no action, flag listing, remove listing, warn user, suspend user),
+  flagged listings hidden from browse until approved, flagged messages list,
+  verification requests, audit log of admin actions.
+- Verified Seller rules locked: phone + email verified + member 30+ days +
+  1 completed sale, OR manual admin review. verified_at is the cached badge.
+  Profile verification page shows each check; admin approve/reject step.
+- Notifications: database + mail via ListItNotification (new message, offer
+  made/accepted/declined, report actioned, listing flagged/approved/removed).
+  In-app list at /notifications, API at GET /api/notifications. Push is
+  Phase 3; these records and the API are what the push sender will read.
+- Photo upload: POST /api/listings/{id}/photos, Sanctum, owner only, JPG/PNG
+  up to 10MB, max 10 photos, cover selection, S3-compatible disk with local
+  fallback. Accepts one `photo` file (mobile) or a `photos` array.
+- Thumbnails: Intervention Image 3, 400px wide, when a GD or Imagick driver
+  exists; falls back to the uploaded file when no driver is available. GD is
+  not installed on this VM, so real thumbnails need php8.3-gd on the host.
+- Reviews: one per buyer/seller/listing, only after a sold listing with a
+  chat. Seller rating average and count refresh from reviews. Public seller
+  profile at /users/{user} shows reviews and a review form.
+- Saved search alerts: publishing a live listing that matches a saved search
+  creates a notification for that user.
+- Mobile API now returns real JSON: GET /api/browse and GET /api/listing/{id}
+  return JSON when Accept: application/json is sent; POST /api/post accepts
+  the mobile category slug and field names and returns 201 JSON;
+  POST /api/post/{id}/publish added. Mobile listings.ts now uploads photos
+  through the endpoint and publishes through the API.
+- .env.example recreated (it was missing from the workspace).
+
+### Bugs found and fixed by running the tests
+- ChatController index search used a top-level orWhereHas, so a message-text
+  search could return chats belonging to other users. Wrapped in a where
+  closure so the participant filter always applies.
+- User::verified_at was not in $fillable, so VerificationService::refresh()
+  reported success but the badge never persisted. Added verified_at and
+  phone_verified_at to $fillable (also fixes suspend clearing the badge).
+- Admin resolveReport required an outcome, breaking the Phase 1 test that
+  posts without one. Outcome is now optional and defaults to no_action; a
+  resolve with an outcome marks the report actioned (Phase 1 test updated
+  from reviewed to actioned).
+- ApiPhotoController only accepted a `photos` array, but the mobile client
+  sends one `photo` file. It now accepts both.
+- Review form on the public seller profile sent `comment`, but
+  ReviewController validates `body`. Field renamed to `body`.
+- Mobile post sent category_id as a slug and `showPhone` / `neighbourhood`
+  field names the web request did not know. StoreListingRequest now maps the
+  mobile slug (with aliases) to a category id and maps the mobile field names.
+- Photo test used UploadedFile::fake()->image(), which needs GD. It now uses
+  a real JPG from samples/.
+- Typing test read isTyping from the typing user's side; isTyping is defined
+  from the other party's side. Test fixed, implementation unchanged.
+
+### Verification
+- php artisan test: 65 passed, 252 assertions (was 52 passed / 194 in
+  Phase 1). 13 new tests in tests/Feature/Phase2Test.php.
+- php artisan migrate --seed on SQLite: 7 users, 12 listings, 6 chats,
+  6 messages, 2 reviews. David Miller verified, admin user present, $160
+  offer thread intact.
+- php -l passes on all PHP files under app/, routes/, database/, tests/.
+- Mobile npx tsc --noEmit: zero errors (install in /tmp, node_modules
+  removed after; /tmp is a 512M tmpfs, so the old Phase 1 check copy had to
+  be cleared first).
+- Test-run warnings are only phpdotenv noting the missing .env file.
+
+### Cleanup after verification
+- vendor/ deleted, .env deleted, database/database.sqlite deleted,
+  storage/logs cleared, /tmp mobile check copy removed. composer.lock kept.
+  No vendor/, node_modules/, .env, or binary files. The 11 JPGs in samples/
+  stay out of the GitHub text push.
+
+### Still open after Phase 2
+- Map provider not chosen, no live map, neighbourhood text card only.
+- Breeze/Fortify not installed, small AuthController only.
+- Docker build/run, live Postgres, live Reverb, Horizon, S3, Vite build, live
+  HTTP smoke test: not run.
+- Push notifications are Phase 3 (provider still open).
+- Store accounts and bundle ids, app icons, EAS build: not done.
+- Real thumbnails need GD or Imagick on the deploy host.
+- Full checklist: docs/06-phase2-checklist.md.

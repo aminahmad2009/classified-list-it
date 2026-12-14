@@ -6,9 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class Chat extends Model
 {
-    protected $fillable = ['listing_id', 'buyer_id', 'seller_id', 'last_message_at'];
+    protected $fillable = ['listing_id', 'buyer_id', 'seller_id', 'last_message_at', 'buyer_read_at', 'seller_read_at'];
 
-    protected $casts = ['last_message_at' => 'datetime'];
+    protected $casts = ['last_message_at' => 'datetime', 'buyer_read_at' => 'datetime', 'seller_read_at' => 'datetime'];
 
     public function listing()
     {
@@ -33,6 +33,21 @@ class Chat extends Model
     public function latestMessage()
     {
         return $this->hasOne(Message::class)->latestOfMany();
+    }
+
+    public function offers()
+    {
+        return $this->hasMany(Offer::class);
+    }
+
+    public function pendingOffer()
+    {
+        return $this->hasOne(Offer::class)->where('status', Offer::STATUS_PENDING)->latestOfMany();
+    }
+
+    public function unreadCountFor(User $user): int
+    {
+        return $this->messages()->where('sender_id', '!=', $user->id)->where('is_read', false)->count();
     }
 
     public function otherParty(User $user): User

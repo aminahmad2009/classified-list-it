@@ -15,6 +15,17 @@ class SearchService
     {
         $query = Listing::live()->with(['category', 'user', 'coverPhoto']);
 
+        // Listings from users blocked in either direction are hidden.
+        if (! empty($filters['viewer_id'])) {
+            $viewer = \App\Models\User::find($filters['viewer_id']);
+            if ($viewer) {
+                $blocked = app(\App\Services\BlockService::class)->blockedUserIdsFor($viewer);
+                if ($blocked !== []) {
+                    $query->whereNotIn('user_id', $blocked);
+                }
+            }
+        }
+
         if (! empty($filters['q'])) {
             $term = strtolower(trim($filters['q']));
             $query->where(function ($q) use ($term) {

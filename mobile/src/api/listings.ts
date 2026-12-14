@@ -1,7 +1,7 @@
 // ListIt mobile - listing API calls, with seed fallback.
 // When the API is unreachable the caller uses the seed catalog in src/data/seed.ts
 // and labels it as seed data. Nothing here invents a live listing.
-import { apiGet, apiPost } from './client';
+import { apiGet, apiPost, API_BASE_URL, getToken } from './client';
 import type { Listing, SearchFilters } from '../types';
 
 export interface BrowseResponse {
@@ -60,13 +60,11 @@ export interface PostListingInput {
 }
 
 export async function postListing(input: PostListingInput): Promise<Listing | null> {
-  // Photo upload to S3 is queued until the Laravel photo endpoint exists.
-  // The API call below posts the listing fields; photoUris are kept locally
-  // and uploaded by the Post screen when the endpoint is live.
+  // The API accepts the mobile category slug and maps it server-side.
   const result = await apiPost<Listing>('/post', {
     title: input.title,
     description: input.description,
-    category_id: input.categoryId,
+    category: input.categoryId,
     condition: input.condition,
     price_cents: input.priceCents,
     is_free: input.isFree,
@@ -74,7 +72,55 @@ export async function postListing(input: PostListingInput): Promise<Listing | nu
     phone: input.phone,
     show_phone: input.showPhone,
   });
+  if (!result.ok || !result.data) {
+    return null;
+  }
+  const listing = result.data;
+  if (input.photoUris.length > 0) {
+    await uploadPhotos(String(listing.id), input.photoUris);
+  }
+  return listing;
+}
+
+export async function publishListing(id: string): Promise<Listing | null> {
+  const result = await apiPost<Listing>(`/post/${id}/publish`, {});
   return result.ok ? result.data : null;
+}
+
+// Photo upload: POST /api/listings/{id}/photos with a multipart form.
+// One photo per request; the server accepts JPG/PNG up to 10MB, max 10 photos.
+export async function uploadPhoto(listingId: string, photoUri: string): Promise<boolean> {
+  try {
+    const token = await getToken();
+    const filename = photoUri.split('/').pop() ?? 'photo.jpg';
+    const form = new FormData();
+    form.append('photo', {
+      uri: photoUri,
+      name: filename,
+      type: filename.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg',
+    } as unknown as Blob);
+    const response = await fetch(`${API_BASE_URL}/api/listings/${listingId}/photos`, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: form,
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function uploadPhotos(listingId: string, photoUris: string[]): Promise<number> {
+  let uploaded = 0;
+  for (const uri of photoUris.slice(0, 10)) {
+    if (await uploadPhoto(listingId, uri)) {
+      uploaded += 1;
+    }
+  }
+  return uploaded;
 }
 
 export async function fetchMessages(): Promise<unknown | null> {

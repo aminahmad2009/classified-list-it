@@ -19,11 +19,13 @@ class ProcessPhoto implements ShouldQueue
 
     public function handle(): void
     {
-        // Phase 1: no image library is installed, so the uploaded file is
-        // used as its own thumbnail. When Intervention Image is added, this
-        // job should create a resized thumb on the photos disk and update
-        // thumb_url to point at it.
-        if (! $this->photo->thumb_url) {
+        // Phase 2: real thumbnails with Intervention Image when a driver
+        // (GD or Imagick) is available. Without one, the uploaded file
+        // stays its own thumbnail instead of failing the job.
+        $thumb = app(\App\Services\PhotoService::class)->makeThumbnail($this->photo);
+        if ($thumb && $thumb !== $this->photo->thumb_url) {
+            $this->photo->update(['thumb_url' => $thumb]);
+        } elseif (! $this->photo->thumb_url) {
             $this->photo->update(['thumb_url' => $this->photo->url]);
         }
     }

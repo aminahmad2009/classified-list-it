@@ -2,10 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 
 class ProfileController extends Controller
 {
+    // Public seller profile: reviews, rating, listings.
+    public function show(User $user)
+    {
+        $reviews = $user->reviewsReceived()->with(['reviewer', 'listing'])->latest()->paginate(10);
+        $listings = $user->listings()->live()->with(['category', 'coverPhoto'])->latest()->paginate(10);
+        return view('profile.show', compact('user', 'reviews', 'listings'));
+    }
+
     public function index(Request $request)
     {
         $user = $request->user();

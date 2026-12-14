@@ -1,5 +1,5 @@
 <div class="card" style="padding:16px;">
-  <h3>{{ $listing->user->name }}</h3>
+  <h3><a href="{{ route('users.show', $listing->user) }}">{{ $listing->user->name }}</a></h3>
   @if ($listing->user->isVerified())
     <span class="badge badge-verified">Verified Seller</span>
   @endif

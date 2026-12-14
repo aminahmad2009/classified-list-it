@@ -56,7 +56,8 @@ test('an authenticated user can report a listing and admin can resolve it', func
     $this->actingAs($admin)->get('/admin')->assertOk()->assertSee('Suspicious price');
     $report = \App\Models\Report::first();
     $this->actingAs($admin)->post("/admin/reports/{$report->id}/resolve")->assertRedirect();
-    expect($report->fresh()->status)->toBe('reviewed');
+    // Phase 2: resolving with an outcome marks the report actioned, not reviewed.
+    expect($report->fresh()->status)->toBe('actioned');
 });
 
 test('a listing can be posted with a photo and a cover photo can be set', function () {

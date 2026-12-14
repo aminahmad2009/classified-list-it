@@ -23,7 +23,8 @@
     <a href="{{ route('browse.index') }}">Categories</a>
     @auth
       <a href="{{ route('profile.index') }}">{{ auth()->user()->name }}</a>
-      <a href="{{ route('messages.index') }}">Messages</a>
+      <a href="{{ route('messages.index') }}">Messages @if (($unread = app(\App\Services\ChatService::class)->unreadCount(auth()->user())) > 0)<span class="badge">{{ $unread }}</span>@endif</a>
+      <a href="{{ route('notifications.index') }}">Notifications @if (($unreadN = auth()->user()->unreadNotifications()->count()) > 0)<span class="badge">{{ $unreadN }}</span>@endif</a>
     @else
       <a href="{{ route('login') }}">Log in</a>
     @endauth
@@ -46,7 +47,7 @@
   <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">Home</a>
   <a href="{{ route('browse.index') }}" class="{{ request()->routeIs('browse.*') ? 'active' : '' }}">Search</a>
   <a href="{{ route('post.create') }}" class="bottom-nav-post">+ Post</a>
-  <a href="{{ route('messages.index') }}" class="{{ request()->routeIs('messages.*') ? 'active' : '' }}">Messages / Chat</a>
+  <a href="{{ route('messages.index') }}" class="{{ request()->routeIs('messages.*') ? 'active' : '' }}">Messages / Chat @auth @if (($unread = app(\App\Services\ChatService::class)->unreadCount(auth()->user())) > 0)<span class="badge">{{ $unread }}</span>@endif @endauth</a>
   <a href="{{ route('profile.index') }}" class="{{ request()->routeIs('profile.*') ? 'active' : '' }}">Profile</a>
 </nav>
 <footer class="container muted" style="padding-bottom:24px;">

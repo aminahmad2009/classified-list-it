@@ -15,6 +15,7 @@ class Listing extends Model
     public const STATUS_SOLD = 'sold';
     public const STATUS_EXPIRED = 'expired';
     public const STATUS_FLAGGED = 'flagged';
+    public const STATUS_RESERVED = 'reserved';
 
     public const CONDITIONS = ['new', 'like_new', 'very_good', 'good', 'fair'];
 
@@ -32,7 +33,7 @@ class Listing extends Model
         'user_id', 'category_id', 'title', 'description',
         'price_cents', 'is_free', 'price_type', 'condition', 'status',
         'location_neighbourhood', 'location_city', 'location_state',
-        'latitude', 'longitude', 'views', 'expires_at',
+        'latitude', 'longitude', 'views', 'expires_at', 'reserved_at',
         'contact_method', 'phone', 'phone_visible', 'is_featured',
     ];
 
@@ -43,6 +44,7 @@ class Listing extends Model
         'latitude' => 'decimal:7',
         'longitude' => 'decimal:7',
         'expires_at' => 'datetime',
+        'reserved_at' => 'datetime',
         'phone_visible' => 'boolean',
         'is_featured' => 'boolean',
     ];
@@ -167,5 +169,49 @@ class Listing extends Model
     public function url(): string
     {
         return route('listings.show', ['listing' => $this->id, 'slug' => $this->slug()]);
+    }
+
+    // JSON shape the mobile app expects (mobile/src/types.ts). Used by
+    // the API routes when the request asks for JSON.
+    public function toApiArray(): array
+    {
+        $this->loadMissing(['category', 'user', 'photos', 'specs']);
+        $user = $this->user;
+        return [
+            'id' => $this->id,
+            'title' => $this->title,
+            'description' => $this->description,
+            'priceCents' => $this->price_cents,
+            'isFree' => (bool) $this->is_free,
+            'priceType' => $this->price_type,
+            'condition' => self::labelForCondition($this->condition),
+            'categoryId' => $this->category?->slug,
+            'categoryName' => $this->category?->name,
+            'neighbourhood' => $this->location_neighbourhood,
+            'city' => $this->location_city,
+            'state' => $this->location_state,
+            'distanceMiles' => 0,
+            'photos' => $this->photos->pluck('url')->all(),
+            'specs' => $this->specs->map(fn ($s) => ['key' => $s->key, 'value' => $s->value])->all(),
+            'seller' => $user ? [
+                'id' => $user->id,
+                'name' => $user->name,
+                'avatarUrl' => $user->avatar_url,
+                'location' => trim(($user->location_city ?? '') . ', ' . ($user->location_state ?? ''), ', '),
+                'memberSince' => $user->created_at?->format('F Y'),
+                'verified' => $user->isVerified(),
+                'rating' => (float) $user->rating_avg,
+                'reviewCount' => (int) $user->rating_count,
+                'itemsSold' => (int) $user->items_sold,
+                'responseRate' => (int) $user->response_rate,
+                'respondsWithin' => '1 hour',
+                'phone' => $user->phone,
+                'sellerType' => $user->sellerTypeLabel(),
+            ] : null,
+            'status' => $this->status,
+            'views' => (int) $this->views,
+            'postedAtLabel' => $this->created_at?->diffForHumans(),
+            'postedHoursAgo' => $this->created_at ? (int) $this->created_at->diffInHours(now()) : 0,
+        ];
     }
 }

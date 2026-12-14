@@ -41,6 +41,34 @@ class PhotoService
         return $stored;
     }
 
+    // Make a 400px wide thumbnail for a photo. Returns the thumb URL, or
+    // null when no image driver is available (GD and Imagick both missing,
+    // as on the dev VM). The caller then falls back to the original file.
+    public function makeThumbnail(\App\Models\ListingPhoto $photo): ?string
+    {
+        $path = ltrim(str_replace('/storage/', '', $photo->url), '/');
+        $disk = Storage::disk('public');
+        if (! $disk->exists($path)) {
+            return null;
+        }
+        if (! extension_loaded('gd') && ! extension_loaded('imagick')) {
+            return null;
+        }
+        try {
+            $driver = extension_loaded('gd')
+                ? new \Intervention\Image\Drivers\Gd\Driver
+                : new \Intervention\Image\Drivers\Imagick\Driver;
+            $manager = new \Intervention\Image\ImageManager($driver);
+            $image = $manager->read($disk->path($path));
+            $image->scaleDown(width: 400);
+            $thumbPath = 'thumbs/' . $photo->listing_id . '_' . $photo->id . '.jpg';
+            $disk->put($thumbPath, (string) $image->toJpeg(82));
+            return '/storage/' . $thumbPath;
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     public function setCover(Listing $listing, int $photoId): void
     {
         // Use query-builder updates for both steps. Updating through a model
